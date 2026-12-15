@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BAR EL RINCÓN - Menú Digital</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="top-row">
+        <div>
+          <span class="badge">● ABIERTO AHORA</span>
+          <h1>BAR EL <span>RINCÓN</span></h1>
+          <p>📍 Yerba Buena • Tucumán</p>
+        </div>
+        <div class="logo">🍻</div>
+      </div>
+      <div class="search-box">
+        <span>🔍</span>
+        <input id="buscador" placeholder="Buscar milanesa, fernet, combo..." oninput="filtrar()">
+      </div>
+    </header>
+
+    <button id="btn-abrir-panel" onclick="abrirPanel()" style="display:none; width:calc(100% - 32px); margin:0 16px; margin-top:12px; background:#111827; color:white; border:none; padding:12px; border-radius:12px; font-weight:800; cursor:pointer;">➕ Agregar producto al menú</button>
+
+    <div id="panel-admin" style="display:none; margin:16px; background:#111827; color:white; padding:16px; border-radius:18px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3>🔐 Panel del Bar</h3>
+        <button onclick="cerrarPanel()" style="background:transparent; border:none; color:white; font-size:18px; cursor:pointer;">✖️</button>
+      </div>
+      <p style="font-size:11px; opacity:.6; margin:4px 0 12px;">Solo lo ve el bar</p>
+      <input id="n-nombre" placeholder="Nombre ej: Pizza Fugazzeta" style="width:100%; padding:11px; border-radius:10px; border:none; margin-bottom:8px;">
+      <input id="n-desc" placeholder="Descripción ej: Con cebolla y queso" style="width:100%; padding:11px; border-radius:10px; border:none; margin-bottom:8px;">
+      <input id="n-precio" type="number" placeholder="Precio ej: 12000" style="width:100%; padding:11px; border-radius:10px; border:none; margin-bottom:8px;">
+      <select id="n-cat" style="width:100%; padding:11px; border-radius:10px; border:none; margin-bottom:8px;">
+        <option value="comida">🍽️ Comida</option>
+        <option value="bebidas">🍺 Bebidas</option>
+        <option value="combos">🔥 Combos</option>
+      </select>
+      <input id="n-img" placeholder="Link de foto (opcional)" style="width:100%; padding:11px; border-radius:10px; border:none; margin-bottom:8px;">
+      <button id="btn-guardar-admin" onclick="agregarProductoAdmin()" style="width:100%; background:#22c55e; color:white; border:none; padding:13px; border-radius:11px; font-weight:800; cursor:pointer;">+ Agregar al menú</button>
+      <button onclick="cancelarEdicion()" style="width:100%; background:transparent; color:#d1d5db; border:1px solid #374151; padding:9px; border-radius:10px; margin-top:6px; cursor:pointer; font-size:12px;">✖️ Cancelar edición</button>
+      <button onclick="borrarNuevos()" style="width:100%; background:#374151; color:white; border:none; padding:9px; border-radius:10px; margin-top:8px; cursor:pointer; font-size:12px;">Borrar los que agregué</button>
+    </div>
+
+    <div class="oferta">
+      <div><small>OFERTA DE HOY</small><b>2x1 en Cerveza Tirada</b><p>17 a 19hs</p></div>
+      <div class="oferta-emoji">🍺</div>
+    </div>
+
+    <div class="categorias">
+      <button onclick="filtrarCategoria('todo')" class="cat-btn activo">✨ Todo</button>
+      <button onclick="filtrarCategoria('comida')" class="cat-btn">🍽️ Comida</button>
+      <button onclick="filtrarCategoria('bebidas')" class="cat-btn">🍺 Bebidas</button>
+      <button onclick="filtrarCategoria('combos')" class="cat-btn">🔥 Combos</button>
+    </div>
+
+    <h2 class="titulo-seccion">Nuestro Menú <span id="contador"></span></h2>
+    <div id="menu"></div>
+
+    <div class="pedido">
+      <div class="pedido-top">
+        <div><h3>🛒 Tu pedido</h3><p id="lista-pedido">Todavía no agregaste nada</p></div>
+        <div class="total-box"><small>Total</small><b id="total">$0</b></div>
+      </div>
+      <button onclick="pedirWhatsApp()" class="btn-wpp">📲 Pedir por WhatsApp</button>
+      <button onclick="limpiar()" class="btn-limpiar">Vaciar pedido</button>
+    </div>
+  </div>
+  <div id="toast" style="display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#16a34a; color:white; padding:12px 18px; border-radius:99px; font-weight:800; z-index:9999; box-shadow:0 10px 25px rgba(0,0,0,.3);">✅ Agregado al pedido</div>
+  <script src="script.js"></script>
+</body>
+</html>
