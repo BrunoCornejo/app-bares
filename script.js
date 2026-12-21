@@ -1,5 +1,5 @@
-const SUPABASE_URL = "PEGA_ACA_TU_URL";
-const SUPABASE_KEY = "PEGA_ACA_TU_KEY_ANON";
+const SUPABASE_URL = "https://qwpiehwsfrujihllehr.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ZPd1uO4JLK5V86BmRiVx4w_FK2GFKqk";
 
 let productos = [];
 
