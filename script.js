@@ -1,14 +1,11 @@
-const productosBase = [
-  { id: 1, nombre: "Milanesa con Papas", desc: "Milanesa de pollo o carne con papas", precio: 11500, cat: "comida", img: "https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?w=300" },
-  { id: 2, nombre: "Empanadas x3", desc: "Carne, pollo o jamón y queso", precio: 5800, cat: "comida", img: "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=300" },
-  { id: 3, nombre: "Lomito Completo", desc: "Lomito, jamón, queso, huevo y papas", precio: 13200, cat: "comida", img: "https://images.unsplash.com/photo-1521305916504-4a1121188589?w=300" },
-  { id: 5, nombre: "Cerveza Tirada 500ml", desc: "Rubia bien fría", precio: 4500, cat: "bebidas", img: "https://images.unsplash.com/photo-1535958636474-b021ee887b13?w=300" },
-  { id: 6, nombre: "Fernet con Coca", desc: "Fernet Branca 50/50 bien frío", precio: 6500, cat: "bebidas", img: "https://images.unsplash.com/photo-1551538827-9c037cb4f32a?w=300" },
-  { id: 8, nombre: "Combo Milanga + Birra", desc: "Milanesa con papas + Cerveza tirada", precio: 14500, cat: "combos", img: "https://images.unsplash.com/photo-1571613316887-6f8d5cbf7ef7?w=300" },
-];
-let productosNuevos = JSON.parse(localStorage.getItem('productosNuevos') || '[]');
-let eliminadosGuardados = JSON.parse(localStorage.getItem('eliminados') || '[]');
-let productos = [...productosBase, ...productosNuevos].filter(p => !eliminadosGuardados.includes(p.id));
+const SUPABASE_URL = "https://qwpiehwsfrujihlehkr.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ZPd1uO4JLK5V86BmRiVx4w_FK2GFKqk";
+const HEADERS = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=representation' };
+
+// Estos son los 6 originales, para que "Borrar los que agregué" sepa cuáles son los de base
+const nombresBase = ["Milanesa con Papas", "Empanadas x3", "Lomito Completo", "Cerveza Tirada 500ml", "Fernet con Coca", "Combo Milanga + Birra"];
+
+let productos = [];
 let categoriaActual = 'todo';
 let pedido = [];
 let editandoId = null;
@@ -17,6 +14,15 @@ if (esAdmin) {
   document.getElementById('btn-abrir-panel').style.display = 'block';
   document.body.classList.add('modo-bar');
 }
+
+async function cargarProductos() {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/productos?select=*&order=id`, { headers: HEADERS });
+  const datos = await res.json();
+  // Convertimos descripcion de la base a desc como usaba tu código
+  productos = datos.map(p => ({ id: p.id, nombre: p.nombre, desc: p.descripcion, precio: p.precio, cat: p.cat, img: p.img }));
+  filtrar();
+}
+
 function abrirPanel() {
   document.getElementById('panel-admin').style.display = 'block';
   document.getElementById('btn-abrir-panel').style.display = 'none';
@@ -77,7 +83,7 @@ function pedirWhatsApp() {
   const texto = `Hola! Quiero pedir:%0A` + pedido.map(p => `- ${p.nombre} $${p.precio}`).join('%0A') + `%0A%0ATotal: $${total}`;
   window.open(`https://wa.me/5493815000000?text=${texto}`, '_blank');
 }
-function agregarProductoAdmin() {
+async function agregarProductoAdmin() {
   const nombre = document.getElementById('n-nombre').value;
   const desc = document.getElementById('n-desc').value;
   const precio = parseInt(document.getElementById('n-precio').value);
@@ -86,27 +92,25 @@ function agregarProductoAdmin() {
   if (!nombre || !precio) { alert('Poné nombre y precio'); return; }
   if (!img) img = "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=300";
   if (editandoId) {
-    const p = productos.find(x => x.id === editandoId);
-    if (p) { p.nombre = nombre; p.desc = desc; p.precio = precio; p.cat = cat; p.img = img; }
-    const pn = productosNuevos.find(x => x.id === editandoId);
-    if (pn) { pn.nombre = nombre; pn.desc = desc; pn.precio = precio; pn.cat = cat; pn.img = img; }
-    else productosNuevos.push({...p});
-    localStorage.setItem('productosNuevos', JSON.stringify(productosNuevos));
+    await fetch(`${SUPABASE_URL}/rest/v1/productos?id=eq.${editandoId}`, {
+      method: 'PATCH', headers: HEADERS,
+      body: JSON.stringify({ nombre, descripcion: desc, precio, cat, img })
+    });
     editandoId = null;
     document.getElementById('btn-guardar-admin').textContent = '+ Agregar al menú';
     alert('Editado!');
   } else {
-    const nuevo = { id: Date.now(), nombre, desc, precio, cat, img };
-    productosNuevos.push(nuevo);
-    productos.push(nuevo);
-    localStorage.setItem('productosNuevos', JSON.stringify(productosNuevos));
+    await fetch(`${SUPABASE_URL}/rest/v1/productos`, {
+      method: 'POST', headers: HEADERS,
+      body: JSON.stringify({ nombre, descripcion: desc, precio, cat, img, disponible: true })
+    });
     alert('Agregado!');
   }
   document.getElementById('n-nombre').value = '';
   document.getElementById('n-desc').value = '';
   document.getElementById('n-precio').value = '';
   document.getElementById('n-img').value = '';
-  filtrar();
+  await cargarProductos();
 }
 function editarProducto(id) {
   const p = productos.find(x => x.id === id);
@@ -121,25 +125,20 @@ function editarProducto(id) {
   document.getElementById('btn-guardar-admin').textContent = '💾 Guardar cambios';
   document.getElementById('panel-admin').scrollIntoView({ behavior: 'smooth' });
 }
-function eliminarProducto(id) {
+async function eliminarProducto(id) {
   if (!confirm('¿Seguro que querés eliminar este producto?')) return;
-  productos = productos.filter(p => p.id !== id);
-  productosNuevos = productosNuevos.filter(p => p.id !== id);
-  let eliminados = JSON.parse(localStorage.getItem('eliminados') || '[]');
-  if (!eliminados.includes(id)) eliminados.push(id);
-  localStorage.setItem('eliminados', JSON.stringify(eliminados));
-  localStorage.setItem('productosNuevos', JSON.stringify(productosNuevos));
-  filtrar();
+  await fetch(`${SUPABASE_URL}/rest/v1/productos?id=eq.${id}`, { method: 'DELETE', headers: HEADERS });
+  await cargarProductos();
 }
-function borrarNuevos() {
-  localStorage.removeItem('productosNuevos');
-  localStorage.removeItem('eliminados');
-  productos = [...productosBase];
-  productosNuevos = [];
-  filtrar();
+async function borrarNuevos() {
+  // Igual que antes: borra solo los que agregaste, deja los 6 de base
+  const agregados = productos.filter(p => !nombresBase.includes(p.nombre));
+  for (const p of agregados) {
+    await fetch(`${SUPABASE_URL}/rest/v1/productos?id=eq.${p.id}`, { method: 'DELETE', headers: HEADERS });
+  }
+  await cargarProductos();
   alert('Borrados los agregados');
 }
-mostrar(productos);
 function cancelarEdicion() {
   editandoId = null;
   document.getElementById('n-nombre').value = '';
@@ -149,3 +148,4 @@ function cancelarEdicion() {
   const btn = document.getElementById('btn-guardar-admin');
   if (btn) btn.textContent = '+ Agregar al menú';
 }
+cargarProductos();
