@@ -1,5 +1,5 @@
 const SUPABASE_URL = "https://qwpiehwsfrujihllehr.supabase.co";
-const SUPABASE_KEY = "sb_publishable_ZPd1u"; // <-- dejá la tuya, la sb_publishable_... larga
+const SUPABASE_KEY = "sb_publishable_ZPd1uO4JLK5V86BmRiVx4w_FK2GFKqk"; // <-- dejá la tuya, la sb_publishable_... larga
 
 let productos = [];
 let carrito = {};
