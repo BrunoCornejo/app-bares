@@ -1,5 +1,5 @@
-const SUPABASE_URL = "https://qwpiehwsfrujihllehkr.supabase.co/rest/v1/";
-const SUPABASE_KEY = "sb_publishable_ZPd1uO4JLK5V86BmRiVx4w_FK2GFKqk"; // <-- dejá la tuya, la sb_publishable_... larga
+const SUPABASE_URL = "https://qwpiehwsfrujihllehkr.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ZPd1uO4JLK5V86BmRiVx4w_FK2GFKqk";
 
 let productos = [];
 let carrito = {};
@@ -17,14 +17,24 @@ async function cargarProductos() {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/productos?select=*&order=id`, {
       headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}` }
     });
-    productos = await res.json();
+    const data = await res.json();
+    console.log("Lo que devuelve Supabase:", data);
+    if (!Array.isArray(data)) {
+      console.log("Error de Supabase, no es lista:", data);
+      productos = [];
+    } else {
+      productos = data;
+    }
     renderizar();
   } catch (e) {
     console.log("Error cargando", e);
+    productos = [];
+    renderizar();
   }
 }
 
 function getFiltrados() {
+  if (!Array.isArray(productos)) productos = [];
   let lista = productos;
   if (categoriaActual !== 'todo') lista = lista.filter(p => p.cat === categoriaActual);
   const texto = (document.getElementById("buscador")?.value || "").toLowerCase();
@@ -41,6 +51,7 @@ function renderizar() {
 
   if (lista.length === 0) {
     cont.innerHTML = `<p style="text-align:center; padding:20px; opacity:.6;">No hay productos en esta categoría</p>`;
+    actualizarPedido();
     return;
   }
 
@@ -61,10 +72,11 @@ function renderizar() {
 
 function filtrar() { renderizar(); }
 
-function filtrarCategoria(cat) {
+function filtrarCategoria(cat, el) {
   categoriaActual = cat;
   document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("activo"));
-  event.target.classList.add("activo");
+  if (el) el.classList.add("activo");
+  else if (window.event && window.event.target) window.event.target.classList.add("activo");
   renderizar();
 }
 
@@ -83,8 +95,10 @@ function actualizarPedido() {
     total += p.precio * carrito[id];
     texto += `${carrito[id]}x ${p.nombre}<br>`;
   }
-  document.getElementById("lista-pedido").innerHTML = texto || "Todavía no agregaste nada";
-  document.getElementById("total").textContent = "$" + total;
+  const listaEl = document.getElementById("lista-pedido");
+  if (listaEl) listaEl.innerHTML = texto || "Todavía no agregaste nada";
+  const totalEl = document.getElementById("total");
+  if (totalEl) totalEl.textContent = "$" + total;
 }
 
 function limpiar() { carrito = {}; actualizarPedido(); }
@@ -157,7 +171,6 @@ async function eliminarProducto(id) {
 
 async function borrarNuevos() {
   if (!confirm("¿Borrar los que agregaste? Esto borra todos los últimos, ojo")) return;
-  // por seguridad no borra todo solo, usá el botón 🗑️ de cada producto
   alert("Usá el botón 🗑️ Borrar en cada producto para borrarlo");
 }
 
