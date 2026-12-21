@@ -116,7 +116,14 @@ function pedirWhatsApp() {
 }
 
 // ADMIN
-function abrirPanel() { document.getElementById("panel-admin").style.display = "block"; }
+function abrirPanel() {
+  editandoId = null;
+  document.getElementById("n-nombre").value = "";
+  document.getElementById("n-desc").value = "";
+  document.getElementById("n-precio").value = "";
+  document.getElementById("n-img").value = "";
+  document.getElementById("panel-admin").style.display = "block";
+}
 function cerrarPanel() { document.getElementById("panel-admin").style.display = "none"; }
 
 async function agregarProductoAdmin() {
@@ -127,29 +134,34 @@ async function agregarProductoAdmin() {
   const img = document.getElementById("n-img").value || "https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?w=300";
   if (!nombre || !precio) return alert("Falta nombre o precio");
 
-  if (editandoId) {
-    await fetch(`${SUPABASE_URL}/rest/v1/productos?id=eq.${editandoId}`, {
+  let res;
+  if (editandoId !== null) {
+    console.log("Guardando edición de:", editandoId);
+    res = await fetch(`${SUPABASE_URL}/rest/v1/productos?id=eq.${editandoId}`, {
       method: "PATCH",
       headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json", "Prefer": "return=representation" },
       body: JSON.stringify({ nombre, descripcion, precio, cat, img })
     });
     editandoId = null;
   } else {
-    await fetch(`${SUPABASE_URL}/rest/v1/productos`, {
+    console.log("Creando nuevo producto");
+    res = await fetch(`${SUPABASE_URL}/rest/v1/productos`, {
       method: "POST",
       headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json", "Prefer": "return=representation" },
       body: JSON.stringify({ nombre, descripcion, precio, cat, img })
     });
   }
+  if (!res.ok) { const err = await res.json().catch(()=>({})); console.log(err); return alert("Supabase no dejó guardar: " + (err.message || "revisá las políticas")); }
   document.getElementById("n-nombre").value = ""; document.getElementById("n-desc").value = ""; document.getElementById("n-precio").value = ""; document.getElementById("n-img").value = "";
   cerrarPanel();
   cargarProductos();
 }
 
 function editarProducto(id) {
-  const p = productos.find(x => x.id === id);
-  if (!p) return;
-  editandoId = id;
+  const p = productos.find(x => x.id == id);
+  if (!p) return alert("No encontré ese producto");
+  editandoId = p.id;
+  console.log("Editando ahora:", editandoId, p.nombre);
   document.getElementById("n-nombre").value = p.nombre;
   document.getElementById("n-desc").value = p.descripcion || "";
   document.getElementById("n-precio").value = p.precio;
@@ -162,15 +174,15 @@ function cancelarEdicion() { editandoId = null; cerrarPanel(); }
 
 async function eliminarProducto(id) {
   if (!confirm("¿Borrar este producto?")) return;
-  await fetch(`${SUPABASE_URL}/rest/v1/productos?id=eq.${id}`, {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/productos?id=eq.${id}`, {
     method: "DELETE",
     headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}` }
   });
+  if (!res.ok) { const err = await res.json().catch(()=>({})); console.log(err); return alert("Supabase no dejó borrar: " + (err.message || "revisá las políticas")); }
   cargarProductos();
 }
 
 async function borrarNuevos() {
-  if (!confirm("¿Borrar los que agregaste? Esto borra todos los últimos, ojo")) return;
   alert("Usá el botón 🗑️ Borrar en cada producto para borrarlo");
 }
 
