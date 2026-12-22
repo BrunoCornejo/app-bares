@@ -41,9 +41,9 @@ async function agregarProductoAdmin() {
   editandoId = null; if (el("n-nombre")) el("n-nombre").value = ""; if (el("n-desc")) el("n-desc").value = ""; if (el("n-precio")) el("n-precio").value = ""; if (el("n-img")) el("n-img").value = ""; cerrarPanel(); await cargarProductos();
 }
 function editarProducto(id) { 
-  alert("ANDA EDITAR id=" + id);
   const p = productos.find(x => x.id == id); 
   if (!p) return alert("No encontré ese producto"); 
+  if (!confirm(`¿Seguro querés editar "${p.nombre}"?`)) return;
   editandoId = p.id; 
   if (el("n-nombre")) el("n-nombre").value = p.nombre; 
   if (el("n-desc")) el("n-desc").value = p.descripcion || ""; 
