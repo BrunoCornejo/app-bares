@@ -1,4 +1,4 @@
-const SUPABASE_URL = "https://qwpiehwsfrujihllehkr.supabase.co/rest/v1/";
+const SUPABASE_URL = "https://qwpiehwsfrujihllehkr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ZPd1uO4JLK5V86BmRiVx4w_FK2GFKqk";
 let productos = [];
 let carrito = {};
