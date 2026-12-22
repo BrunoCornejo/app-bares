@@ -10,6 +10,36 @@ function el(id1, id2) {
   return document.getElementById(id1) || (id2 ? document.getElementById(id2) : null);
 }
 
+// *** ARREGLO PARA SIEMPRE: sacar el panel de adentro de #menu ***
+function asegurarPanel() {
+  let panel = document.getElementById("panel-admin");
+  if (panel) {
+    if (panel.parentElement && panel.parentElement.id === "menu") {
+      document.body.appendChild(panel);
+    }
+    return panel;
+  }
+  panel = document.createElement("div");
+  panel.id = "panel-admin";
+  panel.style.cssText = "display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:white; padding:20px; border-radius:16px; box-shadow:0 10px 40px rgba(0,0,0,.4); z-index:9999; width:90%; max-width:400px;";
+  panel.innerHTML = `
+    <h3 id="titulo-panel">Producto</h3>
+    <input id="n-nombre" placeholder="Nombre" style="width:100%; padding:10px; margin:6px 0; border-radius:8px; border:1px solid #ddd;">
+    <input id="n-desc" placeholder="Descripción" style="width:100%; padding:10px; margin:6px 0; border-radius:8px; border:1px solid #ddd;">
+    <input id="n-precio" type="number" placeholder="Precio" style="width:100%; padding:10px; margin:6px 0; border-radius:8px; border:1px solid #ddd;">
+    <select id="n-cat" style="width:100%; padding:10px; margin:6px 0; border-radius:8px; border:1px solid #ddd;">
+      <option value="comida">comida</option><option value="bebidas">bebidas</option><option value="postres">postres</option><option value="promos">promos</option>
+    </select>
+    <input id="n-img" placeholder="Link imagen (opcional)" style="width:100%; padding:10px; margin:6px 0; border-radius:8px; border:1px solid #ddd;">
+    <div style="display:flex; gap:8px; margin-top:10px;">
+      <button onclick="agregarProductoAdmin()" style="flex:1; background:#22c55e; color:white; border:none; padding:12px; border-radius:10px; font-weight:800; cursor:pointer;">Guardar</button>
+      <button onclick="cancelarEdicion()" style="flex:1; background:#eee; border:none; padding:12px; border-radius:10px; cursor:pointer;">Cancelar</button>
+    </div>`;
+  document.body.appendChild(panel);
+  return panel;
+}
+asegurarPanel();
+
 // MOSTRAR PANEL SI ES ADMIN
 if (window.location.search.includes("admin=1")) {
   const btn = document.getElementById("btn-abrir-panel");
@@ -22,7 +52,6 @@ async function cargarProductos() {
       headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}` }
     });
     const data = await res.json();
-    console.log("Supabase devuelve:", data);
     productos = Array.isArray(data) ? data : [];
     renderizar();
   } catch (e) { console.log("Error cargando", e); productos = []; renderizar(); }
@@ -38,6 +67,7 @@ function getFiltrados() {
 }
 
 function renderizar() {
+  asegurarPanel();
   const cont = document.getElementById("menu");
   if (!cont) return;
   const lista = getFiltrados();
@@ -96,22 +126,23 @@ function pedirWhatsApp() {
 // ADMIN
 function abrirPanel() {
   editandoId = null;
+  const panel = asegurarPanel();
   if (el("n-nombre")) el("n-nombre").value = "";
   if (el("n-desc", "n-descripcion")) el("n-desc", "n-descripcion").value = "";
   if (el("n-precio")) el("n-precio").value = "";
   if (el("n-img")) el("n-img").value = "";
-  const panel = el("panel-admin"); if (panel) panel.style.display = "block";
+  if (el("n-cat")) el("n-cat").value = "comida";
+  panel.style.display = "block";
 }
-function cerrarPanel() { const p = el("panel-admin"); if (p) p.style.display = "none"; }
+function cerrarPanel() { const p = document.getElementById("panel-admin"); if (p) p.style.display = "none"; }
 
 async function agregarProductoAdmin() {
-  const nombre = el("n-nombre")?.value || "";
+  const nombre = el("n-nombre")?.value.trim() || "";
   const descripcion = el("n-desc", "n-descripcion")?.value || "";
   const precio = parseInt(el("n-precio")?.value || "0");
   const cat = el("n-cat")?.value || "comida";
   const img = el("n-img")?.value || "https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?w=300";
   if (!nombre || !precio) return alert("Falta nombre o precio");
-  console.log("Guardando. editandoId =", editandoId);
   let res;
   if (editandoId !== null) {
     res = await fetch(`${SUPABASE_URL}/rest/v1/productos?id=eq.${editandoId}`, {
@@ -119,7 +150,6 @@ async function agregarProductoAdmin() {
       headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json", "Prefer": "return=representation" },
       body: JSON.stringify({ nombre, descripcion, precio, cat, img })
     });
-    editandoId = null;
   } else {
     res = await fetch(`${SUPABASE_URL}/rest/v1/productos`, {
       method: "POST",
@@ -127,27 +157,26 @@ async function agregarProductoAdmin() {
       body: JSON.stringify({ nombre, descripcion, precio, cat, img })
     });
   }
-  if (!res.ok) { const err = await res.json().catch(()=>({})); console.log(err); return alert("Supabase no dejó guardar: " + (err.message || "revisá políticas")); }
+  if (!res.ok) { const err = await res.json().catch(()=>({})); return alert("Supabase no dejó guardar: " + (err.message || "revisá políticas")); }
+  editandoId = null;
   if (el("n-nombre")) el("n-nombre").value = "";
   if (el("n-desc", "n-descripcion")) el("n-desc", "n-descripcion").value = "";
   if (el("n-precio")) el("n-precio").value = "";
   if (el("n-img")) el("n-img").value = "";
   cerrarPanel();
-  cargarProductos();
+  await cargarProductos();
 }
 
 function editarProducto(id) {
-  console.log("Click Editar, id =", id);
   const p = productos.find(x => x.id == id);
   if (!p) return alert("No encontré ese producto, id " + id);
   editandoId = p.id;
+  const panel = asegurarPanel();
   if (el("n-nombre")) el("n-nombre").value = p.nombre;
   if (el("n-desc", "n-descripcion")) el("n-desc", "n-descripcion").value = p.descripcion || "";
   if (el("n-precio")) el("n-precio").value = p.precio;
   if (el("n-cat")) el("n-cat").value = p.cat;
   if (el("n-img")) el("n-img").value = p.img || "";
-  const panel = el("panel-admin");
-  if (!panel) return alert("No encuentro el panel-admin en el HTML");
   panel.style.display = "block";
 }
 
@@ -157,12 +186,11 @@ async function eliminarProducto(id) {
   const p = productos.find(x => x.id == id);
   const nombre = p ? p.nombre : "este producto";
   if (!confirm(`¿Seguro querés eliminar "${nombre}"?`)) return;
-  console.log("Borrando:", id, nombre);
   const res = await fetch(`${SUPABASE_URL}/rest/v1/productos?id=eq.${id}`, {
     method: "DELETE",
     headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}` }
   });
-  if (!res.ok) { const err = await res.json().catch(()=>({})); console.log(err); return alert("Supabase no dejó borrar: " + (err.message || "revisá políticas")); }
+  if (!res.ok) { const err = await res.json().catch(()=>({})); return alert("Supabase no dejó borrar: " + (err.message || "revisá políticas")); }
   alert(`Listo, se eliminó "${nombre}"`);
   cargarProductos();
 }
