@@ -30,7 +30,7 @@ function agregarAlPedido(id) { carrito[id] = (carrito[id] || 0) + 1; actualizarP
 function actualizarPedido() { let total = 0; let texto = ""; for (let id in carrito) { const p = productos.find(x => x.id == id); if (!p) continue; total += p.precio * carrito[id]; texto += `${carrito[id]}x ${p.nombre}<br>`; } const l = document.getElementById("lista-pedido"); if (l) l.innerHTML = texto || "Todavía no agregaste nada"; const t = document.getElementById("total"); if (t) t.textContent = "$" + total; }
 function limpiar() { carrito = {}; actualizarPedido(); }
 function pedirWhatsApp() { let msg = "Hola! Quiero pedir:\n"; for (let id in carrito) { const p = productos.find(x => x.id == id); if (p) msg += `- ${carrito[id]}x ${p.nombre} $${p.precio * carrito[id]}\n`; } let total = 0; for (let id in carrito) { const p = productos.find(x => x.id == id); if (p) total += p.precio * carrito[id]; } msg += `Total: $${total}`; window.open("https://wa.me/3810000000?text=" + encodeURIComponent(msg), "_blank"); }
-function abrirPanel() { editandoId = null; if (el("n-nombre")) el("n-nombre").value = ""; if (el("n-desc")) el("n-desc").value = ""; if (el("n-precio")) el("n-precio").value = ""; if (el("n-img")) el("n-img").value = ""; if (el("n-cat")) el("n-cat").value = "comida"; const p = el("panel-admin"); if (p) p.style.display = "block"; }
+function abrirPanel() { editandoId = null; if (el("n-nombre")) el("n-nombre").value = ""; if (el("n-desc")) el("n-desc").value = ""; if (el("n-precio")) el("n-precio").value = ""; if (el("n-img")) el("n-img").value = ""; if (el("n-cat")) el("n-cat").value = "comida"; const p = el("panel-admin"); if (p) { p.style.display = "block"; window.scrollTo({ top: 0, behavior: "smooth" }); } }
 function cerrarPanel() { const p = el("panel-admin"); if (p) p.style.display = "none"; }
 async function agregarProductoAdmin() {
   const nombre = el("n-nombre")?.value.trim() || ""; const descripcion = el("n-desc")?.value || ""; const precio = parseInt(el("n-precio")?.value || "0"); const cat = el("n-cat")?.value || "comida"; const img = el("n-img")?.value || "https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?w=300";
@@ -40,7 +40,22 @@ async function agregarProductoAdmin() {
   if (!res.ok) { const err = await res.json().catch(()=>({})); return alert("Supabase no dejó guardar: " + (err.message || "revisá políticas")); }
   editandoId = null; if (el("n-nombre")) el("n-nombre").value = ""; if (el("n-desc")) el("n-desc").value = ""; if (el("n-precio")) el("n-precio").value = ""; if (el("n-img")) el("n-img").value = ""; cerrarPanel(); await cargarProductos();
 }
-function editarProducto(id) { const p = productos.find(x => x.id == id); if (!p) return alert("No encontré ese producto"); editandoId = p.id; if (el("n-nombre")) el("n-nombre").value = p.nombre; if (el("n-desc")) el("n-desc").value = p.descripcion || ""; if (el("n-precio")) el("n-precio").value = p.precio; if (el("n-cat")) el("n-cat").value = p.cat; if (el("n-img")) el("n-img").value = p.img || ""; const panel = el("panel-admin"); if (panel) panel.style.display = "block"; }
+function editarProducto(id) { 
+  alert("ANDA EDITAR id=" + id);
+  const p = productos.find(x => x.id == id); 
+  if (!p) return alert("No encontré ese producto"); 
+  editandoId = p.id; 
+  if (el("n-nombre")) el("n-nombre").value = p.nombre; 
+  if (el("n-desc")) el("n-desc").value = p.descripcion || ""; 
+  if (el("n-precio")) el("n-precio").value = p.precio; 
+  if (el("n-cat")) el("n-cat").value = p.cat; 
+  if (el("n-img")) el("n-img").value = p.img || ""; 
+  const panel = el("panel-admin"); 
+  if (panel) { 
+    panel.style.display = "block"; 
+    window.scrollTo({ top: 0, behavior: "smooth" }); 
+  } 
+}
 function cancelarEdicion() { editandoId = null; cerrarPanel(); }
 async function eliminarProducto(id) { const p = productos.find(x => x.id == id); const nombre = p ? p.nombre : "este producto"; if (!confirm(`¿Seguro querés eliminar "${nombre}"?`)) return; const res = await fetch(`${SUPABASE_URL}/rest/v1/productos?id=eq.${id}`, { method: "DELETE", headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}` } }); if (!res.ok) { const err = await res.json().catch(()=>({})); return alert("Supabase no dejó borrar: " + (err.message || "revisá políticas")); } alert(`Listo, se eliminó "${nombre}"`); cargarProductos(); }
 async function borrarNuevos() { alert("Usá el botón 🗑️ Borrar en cada producto para borrarlo"); }

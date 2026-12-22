@@ -52,10 +52,10 @@
     </div>
 
     <div class="categorias">
-      <button onclick="filtrarCategoria('todo')" class="cat-btn activo">✨ Todo</button>
-      <button onclick="filtrarCategoria('comida')" class="cat-btn">🍽️ Comida</button>
-      <button onclick="filtrarCategoria('bebidas')" class="cat-btn">🍺 Bebidas</button>
-      <button onclick="filtrarCategoria('combos')" class="cat-btn">🔥 Combos</button>
+      <button onclick="filtrarCategoria('todo', this)" class="cat-btn activo">✨ Todo</button>
+      <button onclick="filtrarCategoria('comida', this)" class="cat-btn">🍽️ Comida</button>
+      <button onclick="filtrarCategoria('bebidas', this)" class="cat-btn">🍺 Bebidas</button>
+      <button onclick="filtrarCategoria('combos', this)" class="cat-btn">🔥 Combos</button>
     </div>
 
     <h2 class="titulo-seccion">Nuestro Menú <span id="contador"></span></h2>
@@ -71,6 +71,6 @@
     </div>
   </div>
   <div id="toast" style="display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#16a34a; color:white; padding:12px 18px; border-radius:99px; font-weight:800; z-index:9999; box-shadow:0 10px 25px rgba(0,0,0,.3);">✅ Agregado al pedido</div>
-  <script src="script.js"></script>
+  <script src="script.js?v=4"></script>
 </body>
 </html>
